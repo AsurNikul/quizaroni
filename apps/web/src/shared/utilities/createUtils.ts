@@ -21,6 +21,12 @@ export const generateEmptyCard = (): Card => {
     return { ...EMPTY_CARD, cardUUID: randomUUID() };
 };
 
+/**
+ * Builds `count` blank cards, each with its own fresh cardUUID.
+ */
+export const generateEmptyCards = (count: number): Card[] =>
+    Array.from({ length: Math.max(0, Math.floor(count)) }, generateEmptyCard);
+
 type DeleteCardParams = ActionsStackBaseProps & CardUtilityWithIndex;
 /**
  * Handles the deletion of a card from the created set.
