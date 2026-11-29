@@ -24,7 +24,7 @@ import NewCardInput from './NewCardInput/NewCardInput';
 import SetModificationButtons from './SetModificationButtons';
 import { Virtuoso } from 'react-virtuoso';
 import { EMPTY_CARD } from 'shared/constants';
-import { addCard } from 'shared/utilities/createUtils';
+import { addCard, generateEmptyCards } from 'shared/utilities/createUtils';
 import { Create } from '@mui/icons-material';
 import NamedColorsDialog from 'components/NamedColorsDialog/NamedColorsDialog';
 import { Card, Studyset } from 'shared/types';
@@ -283,11 +283,10 @@ const CreateSet = (props: Props) => {
     /* Advanced Section Functions */
 
     const onBlankInputsSubmit = () => {
-        const newCreatedSetCards = [...createdSetCards];
-        for (let i = 0; i < blankCardsCount; i++) {
-            newCreatedSetCards.push({ ...EMPTY_CARD });
-        }
-        setCreatedSetCards(newCreatedSetCards);
+        setCreatedSetCards([
+            ...createdSetCards,
+            ...generateEmptyCards(blankCardsCount),
+        ]);
         /* Clear the blank cards count input */
         setAdvancedSectionProps({
             blankCardsCount: 0,
