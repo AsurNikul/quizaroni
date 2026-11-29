@@ -5,6 +5,7 @@ import {
     Dispatch,
     DragEvent,
     SetStateAction,
+    memo,
     useMemo,
     useState,
     useRef,
@@ -53,20 +54,23 @@ const ImagePreviewGrid = styled('div')({
 });
 
 type Props = {
-    actionsStack: TODO[];
     card: Card;
-    createdSetCards: Card[];
+    /** Read at click time, so the card input does not re-render on every edit. */
+    getActionsStack: () => TODO[];
+    getCreatedSetCards: () => Card[];
     index: number;
+    isLast: boolean;
     onColorChange: (event: any, property: string, index: number) => void;
     setActionsStack: Dispatch<SetStateAction<TODO[]>>;
     setCreatedSetCards: Dispatch<SetStateAction<Card[]>>;
     updateCardValue: (index: number, property: string, value: any) => void;
 };
 const NewCardInput = ({
-    actionsStack,
     card,
-    createdSetCards,
+    getActionsStack,
+    getCreatedSetCards,
     index,
+    isLast,
     onColorChange,
     setActionsStack,
     setCreatedSetCards,
@@ -284,11 +288,11 @@ const NewCardInput = ({
                 </Tooltip>
                 <div style={{ flex: 1 }}>
                     <NewCardHeader
-                        actionsStack={actionsStack}
+                        getActionsStack={getActionsStack}
                         setActionsStack={setActionsStack}
                         applyBackgroundColor={applyBackgroundColor}
                         applyTextColor={applyTextColor}
-                        createdSetCards={createdSetCards}
+                        getCreatedSetCards={getCreatedSetCards}
                         index={index}
                         localBackgroundColor={localBackgroundColor}
                         localTextColor={localTextColor}
@@ -470,12 +474,12 @@ const NewCardInput = ({
                     </NewCardDefinition>
                 </NewCardRow>
                 <BottomActions>
-                    {index !== createdSetCards.length - 1 && (
+                    {!isLast && (
                         <AddCardBelowButton
                             onClick={() =>
                                 addCard({
-                                    actionsStack,
-                                    createdSetCards,
+                                    actionsStack: getActionsStack(),
+                                    createdSetCards: getCreatedSetCards(),
                                     index,
                                     setStateCallback,
                                     setActionsStack,
@@ -519,4 +523,4 @@ const NewCardInput = ({
     );
 };
 
-export default NewCardInput;
+export default memo(NewCardInput);

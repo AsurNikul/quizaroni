@@ -21,6 +21,12 @@ export const generateEmptyCard = (): Card => {
     return { ...EMPTY_CARD, cardUUID: randomUUID() };
 };
 
+/**
+ * True when both id lists hold the same ids in the same order.
+ */
+export const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
+    a.length === b.length && a.every((id, i) => id === b[i]);
+
 type DeleteCardParams = ActionsStackBaseProps & CardUtilityWithIndex;
 /**
  * Handles the deletion of a card from the created set.

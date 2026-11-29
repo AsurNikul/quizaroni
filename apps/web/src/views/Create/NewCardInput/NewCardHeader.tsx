@@ -20,11 +20,11 @@ import { useTranslation } from 'react-i18next';
 import { ColorPickerType, TODO } from 'shared/types';
 
 type Props = {
-    actionsStack: TODO[];
+    getActionsStack: () => TODO[];
+    getCreatedSetCards: () => any[];
     setActionsStack: Dispatch<SetStateAction<TODO[]>>;
     applyBackgroundColor: boolean;
     applyTextColor: boolean;
-    createdSetCards: any[];
     index: number;
     localBackgroundColor: string;
     localTextColor: string;
@@ -39,12 +39,12 @@ type Props = {
 const NewCardHeader = ({
     applyBackgroundColor,
     applyTextColor,
-    createdSetCards,
+    getCreatedSetCards,
     index,
     localBackgroundColor,
     localTextColor,
     onColorChange,
-    actionsStack,
+    getActionsStack,
     setActionsStack,
     setApplyBackgroundColor,
     setApplyTextColor,
@@ -180,7 +180,7 @@ const NewCardHeader = ({
                     <IconButton
                         onClick={() =>
                             swapCard({
-                                createdSetCards,
+                                createdSetCards: getCreatedSetCards(),
                                 index,
                                 setStateCallback,
                             })
@@ -194,7 +194,7 @@ const NewCardHeader = ({
                     <IconButton
                         onClick={() =>
                             duplicateCard({
-                                createdSetCards,
+                                createdSetCards: getCreatedSetCards(),
                                 index,
                                 setStateCallback,
                             })
@@ -210,10 +210,10 @@ const NewCardHeader = ({
                     <IconButton
                         onClick={() =>
                             deleteCard({
-                                createdSetCards,
+                                createdSetCards: getCreatedSetCards(),
                                 index,
                                 setStateCallback,
-                                actionsStack,
+                                actionsStack: getActionsStack(),
                                 setActionsStack,
                             })
                         }

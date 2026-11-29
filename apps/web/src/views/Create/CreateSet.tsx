@@ -24,7 +24,7 @@ import NewCardInput from './NewCardInput/NewCardInput';
 import SetModificationButtons from './SetModificationButtons';
 import { Virtuoso } from 'react-virtuoso';
 import { EMPTY_CARD } from 'shared/constants';
-import { addCard } from 'shared/utilities/createUtils';
+import { addCard, sameIds } from 'shared/utilities/createUtils';
 import { Create } from '@mui/icons-material';
 import NamedColorsDialog from 'components/NamedColorsDialog/NamedColorsDialog';
 import { Card, Studyset } from 'shared/types';
@@ -49,6 +49,12 @@ import {
 } from '@dnd-kit/sortable';
 import { useTranslation } from 'react-i18next';
 import { randomUUID } from 'shared/utilities/uuid';
+
+// A constant, not an inline object: new sensor options on every render make
+// dnd-kit hand every sortable card a new context, which re-renders them all.
+const KEYBOARD_SENSOR_OPTIONS = {
+    coordinateGetter: sortableKeyboardCoordinates,
+};
 
 type Props = {};
 const CreateSet = (props: Props) => {
@@ -116,12 +122,10 @@ const CreateSet = (props: Props) => {
     /* #region Drag and Drop */
     const sensors = useSensors(
         useSensor(PointerSensor),
-        useSensor(KeyboardSensor, {
-            coordinateGetter: sortableKeyboardCoordinates,
-        })
+        useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS)
     );
 
-    const handleDragEnd = (event: DragEndEvent) => {
+    const handleDragEnd = useCallback((event: DragEndEvent) => {
         const { active, over } = event;
 
         if (over && active.id !== over.id) {
@@ -136,7 +140,7 @@ const CreateSet = (props: Props) => {
                 return arrayMove(items, oldIndex, newIndex);
             });
         }
-    };
+    }, []);
     // #endregion
 
     /* ==== Actions Stack ==== */
@@ -211,47 +215,83 @@ const CreateSet = (props: Props) => {
     };
 
     /**
-     * Update a given card input's value in the array storing the cards
+     * Update a given card input's value in the array storing the cards.
+     * Stable across renders (functional update) and copies only the edited
+     * card, so the memoized card inputs that did not change can skip rendering.
      */
-    const updateCardValue = (index: number, property: string, value: any) => {
-        const newCreatedSetCards = [...createdSetCards];
-        const existingCard = newCreatedSetCards[index];
-        if (!existingCard) return;
-        const newCard = { ...existingCard };
-        newCard[property] = value;
-        newCreatedSetCards[index] = newCard;
-        setCreatedSetCards(newCreatedSetCards);
-    };
+    const updateCardValue = useCallback(
+        (index: number, property: string, value: any) => {
+            setCreatedSetCards((cards) => {
+                const existingCard = cards[index];
+                if (!existingCard) return cards;
+                const newCreatedSetCards = [...cards];
+                newCreatedSetCards[index] = {
+                    ...existingCard,
+                    [property]: value,
+                };
+                return newCreatedSetCards;
+            });
+        },
+        []
+    );
 
-    const onColorChange = (event: any, property: string, index: number) => {
-        updateCardValue(index, property, event.hex);
-    };
+    const onColorChange = useCallback(
+        (event: any, property: string, index: number) => {
+            updateCardValue(index, property, event.hex);
+        },
+        [updateCardValue]
+    );
+
+    /* The card actions read the latest cards and undo stack when clicked, so
+       the card inputs get these stable getters instead of the arrays. */
+    const createdSetCardsRef = useRef(createdSetCards);
+    createdSetCardsRef.current = createdSetCards;
+    const actionsStackRef = useRef(actionsStack);
+    actionsStackRef.current = actionsStack;
+    const getCreatedSetCards = useCallback(
+        () => createdSetCardsRef.current,
+        []
+    );
+    const getActionsStack = useCallback(() => actionsStackRef.current, []);
 
     /**
-     * Render the JSX for all the card inputs
-       Re-compute the JSX array when the "createdSetCards" prop changes. 
-    */
+     * Render the JSX for all the card inputs.
+     * Re-computed when the "createdSetCards" array changes; every prop except
+     * "card" (and "isLast" for the last two cards) is stable, so only the
+     * edited card re-renders.
+     */
     const cardInputs = useMemo(() => {
-        return createdSetCards
-            .map((_, index: number) => {
-                const card = createdSetCards[index];
-                if (!card) {
-                    return null;
-                }
-                const props = {
-                    actionsStack,
-                    card,
-                    createdSetCards,
-                    index,
-                    onColorChange,
-                    setActionsStack,
-                    setCreatedSetCards,
-                    updateCardValue,
-                };
-                return <NewCardInput key={card.cardUUID} {...props} />;
-            })
-            .filter((Boolean) => Boolean);
-    }, [createdSetCards]);
+        const lastIndex = createdSetCards.length - 1;
+        return createdSetCards.map((card, index) => (
+            <NewCardInput
+                key={card.cardUUID}
+                card={card}
+                getActionsStack={getActionsStack}
+                getCreatedSetCards={getCreatedSetCards}
+                index={index}
+                isLast={index === lastIndex}
+                onColorChange={onColorChange}
+                setActionsStack={setActionsStack}
+                setCreatedSetCards={setCreatedSetCards}
+                updateCardValue={updateCardValue}
+            />
+        ));
+    }, [
+        createdSetCards,
+        getActionsStack,
+        getCreatedSetCards,
+        onColorChange,
+        updateCardValue,
+    ]);
+
+    /* The sortable ids only change when cards are added, removed or moved, not
+       on every keystroke, so the sortable context does not re-render every card. */
+    const sortableIdsRef = useRef<string[]>([]);
+    const nextSortableIds = createdSetCards.map((card) => card.cardUUID);
+    if (!sameIds(sortableIdsRef.current, nextSortableIds)) {
+        sortableIdsRef.current = nextSortableIds;
+    }
+    const sortableIds = sortableIdsRef.current;
 
     /* Create Set Inputs */
     const onTitleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -370,7 +410,7 @@ const CreateSet = (props: Props) => {
                     onDragEnd={handleDragEnd}
                 >
                     <SortableContext
-                        items={createdSetCards.map((card) => card.cardUUID)}
+                        items={sortableIds}
                         strategy={verticalListSortingStrategy}
                     >
                         {cardInputs}
