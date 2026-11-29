@@ -16,6 +16,16 @@ import type {
 
 // #region Utility Types
 export type TODO = any;
+
+/** A value JSON.stringify round-trips. `undefined` is allowed on object
+ * values so optional fields fit; stringify drops those keys. */
+export type JsonValue =
+    | string
+    | number
+    | boolean
+    | null
+    | JsonValue[]
+    | { [key: string]: JsonValue | undefined };
 export type { UUID, Timestamp } from '@quizaroni/shared-types';
 // #endregion
 

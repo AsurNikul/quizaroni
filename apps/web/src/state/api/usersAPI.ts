@@ -24,6 +24,7 @@ import {
     DownloadUserDataRequest,
     GetUserRequest,
     GetUserResponse,
+    JsonValue,
     UpdateNotificationPreferencesRequest,
     UpdateUserMetadataRequest,
     UpdateUsernameRequest,
@@ -150,7 +151,7 @@ export const useUpdateUsername = () => {
 export const downloadUserData = async ({
     includeStudysets,
 }: DownloadUserDataRequest): Promise<void> => {
-    const data = await fetchJson<object>(
+    const data = await fetchJson<JsonValue>(
         `${BASE_API_URL}/users/download-user-data`,
         {
             ...(await getCommonPostRequestProps()),
