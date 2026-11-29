@@ -22,6 +22,12 @@ export const generateEmptyCard = (): Card => {
 };
 
 /**
+ * Builds `count` blank cards, each with its own fresh cardUUID.
+ */
+export const generateEmptyCards = (count: number): Card[] =>
+    Array.from({ length: Math.max(0, Math.floor(count)) }, generateEmptyCard);
+
+/**
  * True when both id lists hold the same ids in the same order.
  */
 export const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
